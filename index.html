@@ -1,0 +1,32 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>六位数字钟 · 扫描实验</title>
+<style>body{background:#091925;color:#eff7ff;font:18px/1.8 system-ui;margin:9vh auto;padding:0 5%;max-width:840px}small,output{color:#68edbe}svg{background:#031018;border-radius:16px;width:100%}button{font:inherit;background:#75efc9;border:none;border-radius:8px;padding:5px 15px;margin:6px 4px;cursor:pointer}p{color:#b7ced9}</style>
+<small>FPGA LAB　 /　 CYCLONE IV E</small><h1>六位数字钟</h1>
+<svg viewBox="0 0 550 150" id="panel" aria-label="数码管"></svg>
+<output id="info"></output><p><button id="toggle">暂停</button><button id="step">加一秒</button><button id="mid">跨午夜</button><button id="slow">慢放扫描</button></p>
+<h2>为什么六位数字看起来同时亮？</h2><p>每隔 1 ms，位选信号就从秒个位向左移动一位。六位共用一组段线，约 6 ms 刷新一轮。点击慢放扫描，观察每位被选中时的段码。慢放时冻结计时，便于逐位比较。</p>
+<p>这是稳态逻辑示意。点击跨午夜，从 23:59:57 开始观察秒、分和小时回零。</p>
+<script>
+let t=41197,run=true,slow=false,pos=0;
+const get=id=>document.getElementById(id),codes=[192,249,164,176,153,146,130,248,128,144];
+function draw(){
+ const time=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(x=>String(x).padStart(2,'0')),digits=time.join('');
+ let art='';
+ for(let i=0;i<6;i++){
+ const x=16+81*i+24*Math.floor(i/2);
+ ['M10 0h40','M60 10v35','M60 65v35','M10 110h40','M0 65v35','M0 10v35','M10 55h40'].forEach((d,j)=>{
+ const on=(!slow||i===5-pos)&&!(codes[digits[i]]&(1<<j));
+ art+='<path transform="translate('+x+' 20)" stroke-width="9" stroke-linecap="round" stroke="'+(on?'#68edbe':'#102732')+'" d="'+d+'"/>';
+ });
+ }
+ for(let x of [179,365])for(let y of [55,95])art+='<circle fill="#68edbe" cx="'+x+'" cy="'+y+'" r="4"/>';
+ get('panel').innerHTML=art;
+ get('info').textContent=time.join(':')+(slow?'　scan = '+(1<<pos).toString(2).padStart(6,'0')+'　seg = 0x'+codes[digits[5-pos]].toString(16).toUpperCase():'　整屏预览');
+ get('toggle').textContent=run?'暂停':'继续';get('slow').textContent=slow?'整屏预览':'慢放扫描';
+}
+get('toggle').onclick=()=>{run=!run;draw()};
+get('step').onclick=()=>{run=false;t=(t+1)%86400;draw()};
+get('mid').onclick=()=>{slow=false;t=86397;run=true;draw()};
+get('slow').onclick=()=>{slow=!slow;pos=0;run=true;draw()};
+setInterval(()=>{if(run&&!slow){t=(t+1)%86400;draw()}},1000);
+setInterval(()=>{if(run&&slow){pos=(pos+1)%6;draw()}},500);draw();
+</script></html>
